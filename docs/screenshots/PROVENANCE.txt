@@ -1,0 +1,3 @@
+Source commit: 145da4a6b32b946f27ea0d72e0c93f8d1da79086
+Capture run: 46314591864
+Environment: GitHub Ubuntu runner, Playwright Chromium, randomized synthetic case.
