@@ -72,7 +72,7 @@ Total: 2,500 points. All stages are available for practice; the correlation stag
 
 [Participant guide](docs/PARTICIPANT.md) · [Instructor guide](docs/INSTRUCTOR.md) · [Architecture](docs/ARCHITECTURE.md) · [Design language](docs/DESIGN.md) · [Validation](docs/VALIDATION.md) · [Security](SECURITY.md) · [Attribution](docs/ATTRIBUTION.md)
 
-[Organizer access and protected solutions](docs/ORGANIZER.md) · [Remaining release tasks](docs/CLAUDE-HANDOFF.md)
+[Organizer access and protected solutions](docs/ORGANIZER.md) · [Temporary developer handoff (Claude Code / Codex)](docs/CLAUDE-HANDOFF.md)
 
 Windows: run launch-windows.cmd. Linux Docker: docker compose up --build (host networking, loopback only). Compiled encoder artifacts are available from successful CI runs. CTFd deferred.
 
