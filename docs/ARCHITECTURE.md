@@ -4,4 +4,4 @@ The standard-library Python server builds a synthetic case in memory. A loopback
 
 The fictional experimental encoder uses eight-byte XOR chaining with a fixed initial vector. The independent C specimen is intentionally weak; length and alignment handling are explicit. The actual exercise generator is Python and implements the same effective eight-byte transformation. This is not an implementation of an aviation standard or authenticated encryption.
 
-Evidence: hex station header, protocol notes, encrypted frame, synthetic track CSV, event CSV, maintenance register, C module and SHA-256 manifest. The manifest fingerprints the seven evidence files; it does not hash itself.
+Evidence: hex station header, protocol notes, encrypted frame, synthetic track CSV, event CSV, maintenance register with shuffled candidate token SHA-256 digests (no cleartext token), C module and SHA-256 manifest. The manifest fingerprints the seven evidence files; it does not hash itself.

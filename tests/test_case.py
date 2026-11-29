@@ -24,7 +24,7 @@ class CaseTests(unittest.TestCase):
         message = transform(cipher,key,True).decode()
         token = message.split("TOKEN=")[1].split("|")[0]
         self.assertEqual(token,case["answers"]["GS-04"])
-        row = next(r for r in ev["maintenance.csv"].decode().splitlines() if token in r)
+        row = next(r for r in ev["maintenance.csv"].decode().splitlines() if hashlib.sha256(token.encode()).hexdigest() in r)
         self.assertEqual(row.split(",")[0],case["answers"]["GS-05"])
         self.assertEqual(bytes.fromhex(ev["station.hex"].decode()).decode(),case["answers"]["GS-01"])
         self.assertEqual(case["answers"]["GS-02"],"8")

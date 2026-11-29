@@ -14,7 +14,7 @@ CHALLENGES = [
     ("GS-02", "Firmware inspection", 200, "Inspect the recovered C module. Submit the effective key length in bytes.", "Trace the key index inside the block loop."),
     ("GS-03", "Cipher recovery", 300, "Recover the effective key from the known first plaintext block. Submit lowercase hex.", "Use the initial vector, known header and first ciphertext block."),
     ("GS-04", "Flight message recovery", 400, "Recover the mission token from the encrypted flight frame.", "Every ciphertext block becomes the chaining value for the next block."),
-    ("GS-05", "Incident correlation", 500, "Identify the maintenance change linked to the recovered mission token. Submit the change ID.", "Compare the recovered token against the maintenance register and event timeline."),
+    ("GS-05", "Incident correlation", 500, "Identify the maintenance change linked to the recovered mission token. Submit the change ID.", "Hash the recovered ASCII token with SHA-256 and compare against the maintenance register; check the event timeline."),
 ]
 
 def transform(data, key, decrypt=False):
@@ -59,10 +59,10 @@ def build_case():
       ["14:24:00","Ground receiver","Integrity warning","Synthetic training anomaly"],
       ["14:25:00","Investigator","Case opened","Evidence retained"],
     ]
-    changes = [["change_id","utc","module","mission_token","disposition"],
-               ["MX-ARCHIVE","13:40:00","Display",secrets.token_hex(4),"Archived"],
-               [change,"14:18:00","Experimental encoder",token,"Review required"],
-               ["MX-CHECK","14:19:00","Power monitor",secrets.token_hex(4),"Routine"]]
+    changes = [["change_id","utc","module","token_sha256","disposition"]]
+    candidates = [(change,token)] + [("MX-"+secrets.token_hex(3).upper(),secrets.token_hex(4)) for _ in range(4)]
+    secrets.SystemRandom().shuffle(candidates)
+    changes.extend([cid,"14:18:00","Experimental encoder",hashlib.sha256(t.encode()).hexdigest(),"Review required"] for cid,t in candidates)
     evidence = {
        "station.hex": (station.encode().hex()+"\n").encode(),
        "protocol.txt": b"Fictional GS protocol. First plaintext block: GS-FRAME (ASCII). Block width: 8 bytes. Frame uses space padding. Initial vector is in recovered firmware. No authentication.\n",
