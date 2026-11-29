@@ -1,0 +1,7 @@
+.git
+private/
+**/event.json
+**/invites.json
+**/solutions.json
+__pycache__/
+docs/

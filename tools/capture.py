@@ -26,6 +26,11 @@ def main():
                 page.locator(f'button[data-view="{view}"]').click()
                 expect(page.locator("h1")).to_have_text(heading)
                 page.screenshot(path=str(output/f"{i:02d}-{view}.png"),full_page=True)
+            for i,(view,heading) in enumerate([("recorder","Recorder and radio evidence"),("report","Investigation report"),("admin","Organizer console")],7):
+                page.locator(f'button[data-view="{view}"]').click()
+                expect(page.locator("h1")).to_have_text(heading)
+                page.screenshot(path=str(output/f"{i:02d}-{view}.png"),full_page=True)
+            page.locator('button[data-view="challenges"]').click()
             page.locator("#answer-GS-01").fill("wrong")
             page.locator("section.challenge").first.get_by_role("button",name="Submit").click()
             expect(page.locator("section.challenge").first.locator("output")).to_have_text("Not accepted")
@@ -34,9 +39,9 @@ def main():
                 inp.fill(answer)
                 inp.locator("..").get_by_role("button",name="Submit").click()
                 expect(inp.locator("..").locator("output")).to_have_text("Accepted")
-            expect(page.locator("#score")).to_have_text("1500 / 1500 pts")
+            expect(page.locator("#score")).to_have_text("2500 / 2500 pts")
             page.reload()
-            expect(page.locator("#score")).to_have_text("1500 / 1500 pts")
+            expect(page.locator("#score")).to_have_text("2500 / 2500 pts")
             page.locator('button[data-view="evidence"]').click()
             with page.expect_download() as dl:
                 page.locator('a[href="/evidence/frame.hex"]').click()

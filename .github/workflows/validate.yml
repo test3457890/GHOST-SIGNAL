@@ -20,9 +20,25 @@ jobs:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -v
       - if: runner.os != 'Windows'
-        run: cc -std=c11 -Wall -Wextra -Werror -c firmware/telemetry_cipher.c -o /tmp/telemetry_cipher.o
+        run: |
+          mkdir -p build
+          cc -std=c11 -Wall -Wextra -Werror -O2 -s firmware/telemetry_cipher.c firmware/encoder_demo.c -o build/gs-encoder
+          python -m tools.check_encoder build/gs-encoder
+      - if: runner.os != 'Windows'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: encoder-${{ matrix.os }}
+          path: build/gs-encoder
+  docker:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: docker compose up --build -d
+      - run: curl --retry 10 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:8080/api/case -o /dev/null
+      - if: always()
+        run: docker compose down
   browser:
-    needs: core
+    needs: [core, docker]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

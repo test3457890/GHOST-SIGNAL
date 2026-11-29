@@ -1,7 +1,3 @@
-# Security and use boundary
+# Security
 
-GHOST SIGNAL is an intentionally weak cryptography exercise for offline education. Never use its encoder to secure data. It must not be connected to aircraft, real avionics, radio equipment or operational networks.
-
-The server binds 127.0.0.1, restricts Host and cross-origin submissions, allowlists downloads, caps submission length and uses restrictive browser headers. It is not a hardened public service; local users share a case and can inspect the source. No authentication, production rate limiting or persistent competition records are implemented. Use isolated instances for learners.
-
-Report unintended vulnerabilities privately to the repository owner rather than posting active exploitation details. The deliberate XOR weakness is part of the exercise.
+Training only. Never use the cipher for actual communications. Default binds loopback, restricts Host and Origin, caps request bodies and submission frequency, allowlists evidence, uses restrictive browser headers. Event mode uses high-entropy individual team tokens and separate organizer token. Answers are not returned by participant API. Private event, invite and solution files must remain outside public source, artifacts and participant access; see [Organizer guide](docs/ORGANIZER.md). No secure remote deployment, TLS or durable scores. Local filesystem users are trusted. Public source necessarily describes the algorithms. Report unintended vulnerabilities privately.

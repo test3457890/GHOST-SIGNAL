@@ -4,6 +4,7 @@ import json
 import secrets
 import csv
 import io
+from .aviation import pcap, recorder, radio
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,6 +16,9 @@ CHALLENGES = [
     ("GS-03", "Cipher recovery", 300, "Recover the effective key from the known first plaintext block. Submit lowercase hex.", "Use the initial vector, known header and first ciphertext block."),
     ("GS-04", "Flight message recovery", 400, "Recover the mission token from the encrypted flight frame.", "Every ciphertext block becomes the chaining value for the next block."),
     ("GS-05", "Incident correlation", 500, "Identify the maintenance change linked to the recovered mission token. Submit the change ID.", "Hash the recovered ASCII token with SHA-256 and compare against the maintenance register; check the event timeline."),
+    ("GS-06", "Packet capture analysis", 250, "Find the capture marker in the fictional packet capture.", "Inspect USER0 packet bytes."),
+    ("GS-07", "Recorder reconstruction", 350, "Order recorder records by sequence. Submit the final event code.", "Read recorder-format.txt."),
+    ("GS-08", "Radio recording analysis", 400, "Identify four tone symbols in order.", "Use frequency analysis and radio-format.txt."),
 ]
 
 def transform(data, key, decrypt=False):
@@ -63,7 +67,16 @@ def build_case():
     candidates = [(change,token)] + [("MX-"+secrets.token_hex(3).upper(),secrets.token_hex(4)) for _ in range(4)]
     secrets.SystemRandom().shuffle(candidates)
     changes.extend([cid,"14:18:00","Experimental encoder",hashlib.sha256(t.encode()).hexdigest(),"Review required"] for cid,t in candidates)
+    marker=secrets.token_hex(5)
+    rec, rec_answer=recorder()
+    wav, wav_answer=radio()
     evidence = {
+       "capture.pcap": pcap(("MARKER="+marker+"|").encode()+cipher),
+       "capture-format.txt": b"Classic PCAP USER0 (147), fictional GS-LAB records. Inspect packet bytes. No real aviation protocol.\n",
+       "recorder.bin": rec,
+       "recorder-format.txt": b"Magic GSR1, then 8-byte little-endian records: uint32 sequence, uint16 altitude feet, uint16 event code. Records are shuffled.\n",
+       "radio.wav": wav,
+       "radio-format.txt": b"Four 250 ms tones separated by 125 ms silence. Symbol 0=500 Hz, 1=750 Hz, 2=1000 Hz, 3=1250 Hz. PCM mono 8000 Hz.\n",
        "station.hex": (station.encode().hex()+"\n").encode(),
        "protocol.txt": b"Fictional GS protocol. First plaintext block: GS-FRAME (ASCII). Block width: 8 bytes. Frame uses space padding. Initial vector is in recovered firmware. No authentication.\n",
        "frame.hex": (cipher.hex()+"\n").encode(),
@@ -74,5 +87,5 @@ def build_case():
     }
     manifest = [{"name":n,"size":len(b),"sha256":hashlib.sha256(b).hexdigest()} for n,b in evidence.items()]
     evidence["manifest.json"] = (json.dumps(manifest,indent=2)+"\n").encode()
-    answers = dict(zip([c[0] for c in CHALLENGES],[station,"8",key.hex(),token,change]))
+    answers = dict(zip([c[0] for c in CHALLENGES],[station,"8",key.hex(),token,change,marker,rec_answer,wav_answer]))
     return {"evidence":evidence,"manifest":manifest,"answers":answers,"track":track[1:],"events":events[1:]}

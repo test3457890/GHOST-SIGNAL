@@ -6,7 +6,7 @@ function add(parent,tag,text,cls){const n=el(tag,text,cls);parent.append(n);retu
 function table(parent,heads,rows){const w=add(parent,"div",undefined,"tablewrap"),t=add(w,"table"),h=add(t,"thead"),hr=add(h,"tr");heads.forEach(x=>add(hr,"th",x));const b=add(t,"tbody");rows.forEach(row=>{const r=add(b,"tr");row.forEach(x=>{const c=add(r,"td");if(x instanceof Node)c.append(x);else c.textContent=x;});});}
 function link(name,label="Download"){const a=el("a",label,"download");a.href="/evidence/"+name;a.download=name;return a;}
 function title(m,section,heading,intro){add(m,"div",section,"eyebrow");add(m,"h1",heading);add(m,"p",intro,"intro");}
-function scores(){const score=data.challenges.filter(c=>data.solved.includes(c.id)).reduce((a,c)=>a+c.points,0);$("score").textContent=score+" / 1500 pts";$("progress").value=score;$("solved").textContent=data.solved.length+" of 5 completed";}
+function scores(){const score=data.challenges.filter(c=>data.solved.includes(c.id)).reduce((a,c)=>a+c.points,0);$("score").textContent=score+" / "+data.challenges.reduce((a,c)=>a+c.points,0)+" pts";$("progress").value=score;$("solved").textContent=data.solved.length+" of "+data.challenges.length+" completed";}
 function render(){
  const m=$("workspace");m.replaceChildren();document.querySelectorAll("nav button[data-view]").forEach(b=>{if(b.dataset.view===view)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});scores();
  if(view==="overview"){
@@ -31,8 +31,20 @@ function render(){
  }else if(view==="evidence"){
   title(m,"CASE GS-047 / EVIDENCE REGISTER","Evidence inventory","Original generated artifacts and their SHA-256 fingerprints. Verify each downloaded file against the manifest before analysis.");
   table(m,["File","Bytes","SHA-256","Action"],data.manifest.map(f=>[f.name,f.size,el("span",f.sha256,"hash mono"),link(f.name)]));m.append(link("manifest.json","Download manifest JSON"));
+ }else if(view==="recorder"){
+  title(m,"CASE GS-047 / RECORDERS","Recorder and radio evidence","Inspect the fictional binary recorder, offline packet capture and synthetic tone recording. No live radio interfaces.");
+  table(m,["Artifact","Format","Action"],[["Packet capture","PCAP USER0",link("capture.pcap")],["Packet format","Text",link("capture-format.txt")],["Flight recorder","GSR1 binary",link("recorder.bin")],["Recorder layout","Text",link("recorder-format.txt")],["Radio recording","PCM WAV",link("radio.wav")],["Tone mapping","Text",link("radio-format.txt")]]);
+ }else if(view==="report"){
+  title(m,"CASE GS-047 / REPORT","Investigation report","Document evidence, methodology, findings and limitations. Export locally; notes are not sent to the server.");
+  const fields=["Evidence and hashes","Method","Findings","Limitations and remediation"];
+  const inputs=fields.map((f,i)=>{const label=add(m,"label",f);const t=add(m,"textarea");t.id="report-"+i;label.htmlFor=t.id;t.rows=4;t.className="report-field";return t;});
+  const b=add(m,"button","Export report");b.addEventListener("click",()=>{const txt=["GHOST SIGNAL / "+data.team,"Synthetic investigation",...fields.map((f,i)=>f+"\n"+inputs[i].value)].join("\n\n");const url=URL.createObjectURL(new Blob([txt],{type:"text/plain"}));const a=el("a");a.href=url;a.download="investigation-report.txt";a.click();URL.revokeObjectURL(url);});
+ }else if(view==="admin"){
+  title(m,"ORGANIZER / EVENT STATUS","Organizer console","Event mode only. Enter your private organizer credential to inspect team progress. Solutions remain in private organizer files.");
+  const label=add(m,"label","Organizer token"),input=add(m,"input");input.id="admin-token";label.htmlFor=input.id;input.type="password";input.autocomplete="off";const b=add(m,"button","Load standings");const area=add(m,"div");
+  b.addEventListener("click",async()=>{area.replaceChildren();try{const r=await fetch("/api/admin",{headers:{"Authorization":"Bearer "+input.value}});input.value="";if(!r.ok)throw Error();const j=await r.json();table(area,["Team","Solved","Points"],j.teams.map(t=>[t.name,t.solved,t.score]));}catch{add(area,"p","Organizer access unavailable or denied.");}});
  }else{
-  title(m,"CASE GS-047 / CHALLENGE DESK","Submit investigation findings","Submit the requested value for each stage. Answers are checked by the local server. This is individual practice, not a secure competition scoreboard.");
+  title(m,"CASE GS-047 / CHALLENGE DESK","Submit investigation findings","Submit the requested value for each stage. Answers are checked by the local server. Event mode separates team cases and scores; practice mode is shared locally.");
   data.challenges.forEach(c=>{
    const sec=add(m,"section",undefined,"challenge");add(sec,"h2",c.id+" / "+c.title+" · "+c.points+" pts");add(sec,"div",data.solved.includes(c.id)?"COMPLETE":"OPEN","status");add(sec,"p",c.prompt);
    const d=add(sec,"details");add(d,"summary","Investigation hint");add(d,"p",c.hint);
@@ -41,5 +53,5 @@ function render(){
   });
  }
 }
-async function load(){try{const r=await fetch("/api/case");if(!r.ok)throw Error();data=await r.json();$("events").replaceChildren();data.events.forEach(row=>{const tr=add($("events"),"tr");row.forEach(v=>add(tr,"td",v));});$("connection").textContent="LOCAL CASE / AVAILABLE";render();}catch{$("connection").textContent="LOCAL CASE / UNAVAILABLE";$("workspace").replaceChildren(el("h1","Unable to load case"));}}
-document.querySelectorAll("nav button[data-view]").forEach(b=>b.addEventListener("click",()=>{if(!data)return;view=b.dataset.view;render();$("workspace").focus();}));$("refresh").addEventListener("click",load);load();
+async function load(){try{const r=await fetch("/api/case");if(r.status===401){data=null;const m=$("workspace");m.replaceChildren();title(m,"EVENT / ACCESS","Team sign-in","Use the individual credential supplied by the organizer.");const label=add(m,"label","Team token"),input=add(m,"input");input.id="team-token";label.htmlFor=input.id;input.type="password";input.autocomplete="off";const b=add(m,"button","Sign in");const status=add(m,"p");b.addEventListener("click",async()=>{try{const a=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:input.value})});input.value="";if(!a.ok)throw Error();view="overview";await load();}catch{status.textContent="Sign-in denied.";}});$("connection").textContent="EVENT / SIGN-IN REQUIRED";$("signout").hidden=true;$("events").replaceChildren();$("score").textContent="Not signed in";$("progress").value=0;$("solved").textContent="";return;}if(!r.ok)throw Error();data=await r.json();$("signout").hidden=!data.event;$("events").replaceChildren();data.events.forEach(row=>{const tr=add($("events"),"tr");row.forEach(v=>add(tr,"td",v));});$("connection").textContent="CASE / AVAILABLE";render();}catch{$("connection").textContent="LOCAL CASE / UNAVAILABLE";$("workspace").replaceChildren(el("h1","Unable to load case"));}}
+document.querySelectorAll("nav button[data-view]").forEach(b=>b.addEventListener("click",()=>{if(!data)return;view=b.dataset.view;render();$("workspace").focus();}));$("refresh").addEventListener("click",load);$("signout").addEventListener("click",async()=>{await fetch("/api/logout",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});view="overview";await load();});load();

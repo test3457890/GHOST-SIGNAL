@@ -57,13 +57,13 @@ class HttpTests(unittest.TestCase):
         with self.get("/api/case") as r:
             data=json.load(r)
             self.assertNotIn("answers",data)
-            self.assertEqual(len(data["challenges"]),5)
+            self.assertEqual(len(data["challenges"]),8)
             self.assertIn("default-src",r.headers["Content-Security-Policy"])
     def test_all_submissions(self):
         self.assertFalse(self.submit("GS-01","incorrect")["accepted"])
         for cid,answer in self.server.case["answers"].items():
             self.assertTrue(self.submit(cid,answer)["accepted"])
-        self.assertEqual(len(self.submit("GS-01",self.server.case["answers"]["GS-01"])["solved"]),5)
+        self.assertEqual(len(self.submit("GS-01",self.server.case["answers"]["GS-01"])["solved"]),8)
     def test_download_and_missing(self):
         with self.get("/evidence/frame.hex") as r:
             self.assertEqual(r.read(),self.server.case["evidence"]["frame.hex"])
