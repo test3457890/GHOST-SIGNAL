@@ -64,3 +64,14 @@ class EventTests(unittest.TestCase):
         self.assertNotIn("answer",standings[0])
         with self.request("/api/login",body={"token":a}) as r:
             self.assertIn("HttpOnly",r.headers["Set-Cookie"])
+
+    def test_score_persistence(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/"scores.json"
+            self.server.state_path=path
+            a=self.invites["team_tokens"]["A"]
+            with self.request("/api/submit",a,{"id":"GS-01","answer":self.solutions["A"][0]["answer"]}) as r:
+                self.assertTrue(json.load(r)["accepted"])
+            with Lab(("127.0.0.1",0),self.event,path) as restarted:
+                self.assertEqual(restarted.teams[digest(a)]["solved"],{"GS-01"})
+                self.assertEqual(restarted.teams[digest(self.invites["team_tokens"]["B"])]["solved"],set())

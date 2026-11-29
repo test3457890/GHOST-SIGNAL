@@ -7,3 +7,5 @@ private/
 **/event.json
 **/invites.json
 **/solutions.json
+**/scores.json
+**/.scores-*

@@ -4,6 +4,7 @@ import threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from ghost_signal.server import Lab
+from ghost_signal.organizer import provision
 
 def main():
     p=argparse.ArgumentParser()
@@ -51,6 +52,40 @@ def main():
             expect(mobile.locator("h1")).to_have_text("Experimental telemetry incident")
             mobile.screenshot(path=str(output/"06-mobile.png"),full_page=True)
             assert not errors, errors
+            event,invites,solutions=provision(["Team A","Team B"])
+            staff=Lab(("127.0.0.1",0),event)
+            worker=threading.Thread(target=staff.serve_forever,daemon=True);worker.start()
+            try:
+                base="http://127.0.0.1:"+str(staff.server_port)
+                a=browser.new_page()
+                a.goto(base)
+                expect(a.locator("h1")).to_have_text("Team sign-in")
+                a.locator('button[data-view="admin"]').click()
+                expect(a.locator("h1")).to_have_text("Organizer console")
+                a.locator("#admin-token").fill(invites["admin_token"])
+                a.get_by_role("button",name="Load standings").click()
+                expect(a.get_by_role("cell",name="Team A")).to_be_visible()
+                a.reload()
+                a.locator("#team-token").fill(invites["team_tokens"]["Team A"])
+                a.get_by_role("button",name="Sign in").click()
+                expect(a.locator("h1")).to_have_text("Experimental telemetry incident")
+                a.locator('button[data-view="challenges"]').click()
+                a.locator("#answer-GS-01").fill(solutions["Team A"][0]["answer"])
+                a.locator("#answer-GS-01").locator("..").get_by_role("button",name="Submit").click()
+                expect(a.locator("#score")).to_have_text("100 / 2500 pts")
+                a.get_by_role("button",name="Sign out").click()
+                expect(a.locator("h1")).to_have_text("Team sign-in")
+                a.locator("#team-token").fill(invites["team_tokens"]["Team B"])
+                a.get_by_role("button",name="Sign in").click()
+                expect(a.locator("#score")).to_have_text("0 / 2500 pts")
+                a.locator('button[data-view="report"]').click()
+                a.locator("#report-0").fill("Synthetic test observation")
+                with a.expect_download() as report:
+                    a.get_by_role("button",name="Export report").click()
+                assert report.value.suggested_filename=="investigation-report.txt"
+                a.close()
+            finally:
+                staff.shutdown();staff.server_close();worker.join()
             browser.close()
     finally:
         server.shutdown()

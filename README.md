@@ -14,7 +14,7 @@ Requires Python 3.10+; no runtime third-party dependencies.
 python -m ghost_signal
 ```
 
-Open http://127.0.0.1:8080. The server binds loopback only. Each restart generates a fresh practice case and resets scores. Practice is shared locally. [Organizer guide](docs/ORGANIZER.md) explains private per-team cases and solutions. Scores reset on restart; do not expose the service to a network.
+Open http://127.0.0.1:8080. The server binds loopback only. Each restart generates a fresh practice case and resets scores. Practice is shared locally. [Organizer guide](docs/ORGANIZER.md) explains private per-team cases and solutions. Event scores persist locally; practice scores reset on restart. Do not expose the service to a network.
 
 ## Investigation console
 

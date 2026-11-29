@@ -6,6 +6,8 @@ import threading
 import hashlib
 import hmac
 import time
+import os
+import tempfile
 from .organizer import unpack, digest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
@@ -15,7 +17,7 @@ from .case import build_case, CHALLENGES
 WEB = Path(__file__).resolve().parents[1] / "web"
 
 class Lab(ThreadingHTTPServer):
-    def __init__(self, address, event=None):
+    def __init__(self, address, event=None, state_path=None):
         super().__init__(address, Handler)
         self.case = build_case()
         self.solved = set()
@@ -23,6 +25,30 @@ class Lab(ThreadingHTTPServer):
         self.event=event
         self.teams={k:{'name':v['name'],'case':unpack(v['case']),'solved':set(),'attempts':[]} for k,v in event['teams'].items()} if event else {}
         self.attempts=[]
+        self.state_path=Path(state_path) if state_path else None
+        if self.state_path and self.state_path.exists():
+            state=json.loads(self.state_path.read_text(encoding="utf-8"))
+            if set(state)!=set(self.teams):
+                raise ValueError("Score file does not match this event")
+            for k,items in state.items():
+                if not isinstance(items,list) or any(i not in self.teams[k]["case"]["answers"] for i in items):
+                    raise ValueError("Invalid score file")
+                self.teams[k]["solved"].update(items)
+
+    def save_scores(self):
+        if not self.state_path:
+            return
+        fd,name=tempfile.mkstemp(prefix=".scores-",dir=self.state_path.parent)
+        try:
+            with os.fdopen(fd,"w",encoding="utf-8") as out:
+                json.dump({k:sorted(v["solved"]) for k,v in self.teams.items()},out)
+                out.flush()
+                os.fsync(out.fileno())
+            os.replace(name,self.state_path)
+        finally:
+            if os.path.exists(name):
+                os.unlink(name)
+
 
 class Handler(BaseHTTPRequestHandler):
     def valid_host(self):
@@ -136,8 +162,13 @@ class Handler(BaseHTTPRequestHandler):
             if len(attempts)>=60:
                 return self.json({"error":"Submission limit; retry later"},429)
             attempts.append(now)
-            if accepted:
+            if accepted and cid not in identity["solved"]:
                 identity["solved"].add(cid)
+                try:
+                    self.server.save_scores()
+                except OSError:
+                    identity["solved"].remove(cid)
+                    return self.json({"error":"Unable to save score"},503)
             solved = sorted(identity['solved'])
         return self.json({"accepted":accepted,"solved":solved})
 
@@ -147,7 +178,7 @@ def run():
     p.add_argument("--event",type=Path,help="Private organizer event.json")
     args = p.parse_args()
     event=json.loads(args.event.read_text(encoding="utf-8")) if args.event else None
-    with Lab(("127.0.0.1",args.port),event) as server:
+    with Lab(("127.0.0.1",args.port),event,args.event.with_name("scores.json") if args.event else None) as server:
         print(f"GHOST SIGNAL: http://127.0.0.1:{server.server_port}",flush=True)
         try:
             server.serve_forever()
