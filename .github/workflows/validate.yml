@@ -4,6 +4,9 @@ on:
     branches: [main, feature/aviation-investigation]
 permissions:
   contents: read
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   core:
     strategy:
@@ -20,7 +23,7 @@ jobs:
         run: cc -std=c11 -Wall -Wextra -Werror -c firmware/telemetry_cipher.c -o /tmp/telemetry_cipher.o
   browser:
     needs: core
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
