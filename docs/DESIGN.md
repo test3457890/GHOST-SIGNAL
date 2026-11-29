@@ -1,7 +1,9 @@
-# Design language
+# Interface design standard
 
-A professional, conventional aviation investigation workbench rather than a marketing dashboard. Inspired by the established industrial interface principles in Ballin Electric Validation Suite, Ballin Electric Website, AI Photo Defense and Equity Lens Studio; evidence workflow references GHOST VECTOR and CosmoLog. No private assets, institutional logos or other project branding are reused.
+Primary reference: AI Photo Defense, specifically its actual Essential, Professional and Technical screenshots, docs/design/PART3_DESIGN.md, docs/design/REVIEW.md, and crates/desktop/src/theme.rs. The application is still a browser-based local lab, not a native Iced executable.
 
-Use flat graphite chrome, ceramic working surfaces, steel-gray separators, square controls, Arial/Helvetica interface text and monospace technical labels. Navigation is a persistent case workspace; the center pane shows evidence tables and inspection tools, the right pane contextual facts, and the bottom pane a chronological event log.
+The interface follows the reference's desktop utility language: compact File/View/Tools/Help menus, small toolbar, workspace and appearance selectors, Graphite and Paper themes, 11–13 px system typography, one blue accent, 1 px separators, 2 px control radius. No oversized brand banner, decorative cards, gradients, glow, shadows, simulated instruments, or marketing-style headings.
 
-Use actual case data in tables and charts; label simulations, keep units visible, and distinguish unknown from zero. Avoid glass, gradients, decorative cards, fake telemetry, animation and oversized marketing typography. Keyboard focus is visible; narrow layouts reflow. Accessibility conformance is not yet independently audited.
+Essential uses a horizontal task strip and single work surface. Professional retains navigator, center inspection workspace, optional inspector and event log. Technical uses a two-pane analysis layout, denser monospaced tables and taller log. All modes preserve the current case and available actions; appearance and workspace selections are session-local. Menus are functional; Escape and outside click close them.
+
+Real evidence and track data drive the interface. Capture running application views in both themes and all modes; do not use mockups as validation. Review screenshots at 1440×1000, 1024×768 and mobile. Accessibility and physical host testing are release gates. No AI Photo Defense branding or imagery is copied.
