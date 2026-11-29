@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+*.o
+
+private/
+**/event.json
+**/invites.json
+**/solutions.json
+**/scores.json
+**/.scores-*

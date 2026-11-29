@@ -1,0 +1,3 @@
+# Security
+
+Training only. Never use the cipher for actual communications. Default binds loopback, restricts Host and Origin, caps request bodies and submission frequency, allowlists evidence, uses restrictive browser headers. Event mode uses high-entropy individual team tokens and separate organizer token. Answers are not returned by participant API. Private event, invite and solution files must remain outside public source, artifacts and participant access; see [Organizer guide](docs/ORGANIZER.md). No secure remote deployment, TLS or multi-process score coordination. Protect scores.json alongside the private event files. Local filesystem users are trusted. Public source necessarily describes the algorithms. Report unintended vulnerabilities privately.
