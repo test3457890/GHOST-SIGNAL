@@ -1,5 +1,7 @@
 # GHOST SIGNAL
 
+[Update history and changelog](CHANGELOG.md)
+
 Aviation Cybersecurity Investigation Laboratory | Development preview 0.2.0
 
 An offline, fictional aircraft telemetry incident investigation and eight-stage cryptography CTF. Analyze intercepted data, inspect a deliberately weak experimental cipher, recover a research-flight message and correlate ground-station records.
