@@ -36,6 +36,20 @@ class CaseTests(unittest.TestCase):
             self.assertEqual(len(b),item["size"])
     def test_fresh_cases(self):
         self.assertNotEqual(build_case()["answers"]["GS-03"],build_case()["answers"]["GS-03"])
+    def test_profiles_and_seeded_reproducibility(self):
+        from ghost_signal.case import CASE_PROFILES, FIXTURE_VERSION
+        for profile in CASE_PROFILES:
+            c1 = build_case(profile=profile, seed="lab-01")
+            c2 = build_case(profile=profile, seed="lab-01")
+            self.assertEqual(c1["fixture_version"], FIXTURE_VERSION)
+            self.assertEqual(c1["manifest_sha256"], c2["manifest_sha256"])
+            self.assertEqual(c1["answers"], c2["answers"])
+            for name in c1["evidence"]:
+                self.assertEqual(c1["evidence"][name], c2["evidence"][name])
+            c3 = build_case(profile=profile, seed="lab-02")
+            self.assertNotEqual(c1["manifest_sha256"], c3["manifest_sha256"])
+        with self.assertRaises(ValueError):
+            build_case(profile="nonexistent")
 
 class HttpTests(unittest.TestCase):
     def setUp(self):
@@ -49,21 +63,45 @@ class HttpTests(unittest.TestCase):
         self.thread.join()
     def get(self,path):
         return urllib.request.urlopen(self.base+path,timeout=5)
-    def submit(self,cid,answer):
-        req=urllib.request.Request(self.base+"/api/submit",data=json.dumps({"id":cid,"answer":answer}).encode(),headers={"Content-Type":"application/json"})
+    def post_json(self,path,payload):
+        req=urllib.request.Request(self.base+path,data=json.dumps(payload).encode(),headers={"Content-Type":"application/json"})
         with urllib.request.urlopen(req,timeout=5) as r:
             return json.load(r)
+    def submit(self,cid,answer):
+        return self.post_json("/api/submit",{"id":cid,"answer":answer})
     def test_api_no_answers(self):
         with self.get("/api/case") as r:
             data=json.load(r)
             self.assertNotIn("answers",data)
             self.assertEqual(len(data["challenges"]),8)
             self.assertIn("default-src",r.headers["Content-Security-Policy"])
+            self.assertEqual(data["profile"],"experimental-encoder")
+            self.assertTrue(data["manifest_sha256"])
+            self.assertEqual(len(data["available_profiles"]),3)
+            self.assertEqual(len(data["rubric"]),4)
     def test_all_submissions(self):
         self.assertFalse(self.submit("GS-01","incorrect")["accepted"])
         for cid,answer in self.server.case["answers"].items():
             self.assertTrue(self.submit(cid,answer)["accepted"])
         self.assertEqual(len(self.submit("GS-01",self.server.case["answers"]["GS-01"])["solved"]),8)
+    def test_practice_reset_switches_profile_and_clears_score(self):
+        first_hash = self.server.case["manifest_sha256"]
+        self.assertTrue(self.submit("GS-01",self.server.case["answers"]["GS-01"])["accepted"])
+        reset = self.post_json("/api/reset",{"profile":"relay-clock-skew","seed":"reset-1"})
+        self.assertTrue(reset["reset"])
+        self.assertEqual(reset["profile"],"relay-clock-skew")
+        self.assertNotEqual(reset["manifest_sha256"],first_hash)
+        with self.get("/api/case") as r:
+            after = json.load(r)
+            self.assertEqual(after["solved"],[])
+            self.assertEqual(after["profile"],"relay-clock-skew")
+            self.assertNotIn("answers",after)
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            self.post_json("/api/reset",{"profile":"bad-profile"})
+        self.assertEqual(cm.exception.code,400)
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            self.post_json("/api/reset",{"seed":"bad seed!"})
+        self.assertEqual(cm.exception.code,400)
     def test_download_and_missing(self):
         with self.get("/evidence/frame.hex") as r:
             self.assertEqual(r.read(),self.server.case["evidence"]["frame.hex"])
