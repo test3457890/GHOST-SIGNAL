@@ -63,10 +63,10 @@ If physical testing or another required validation cannot be performed, keep the
 ### Current branch and commit SHA
 - Branch: `feature/repeatable-defensive-cases`
 - Baseline `main` SHA: `5283b4be04c0763c490bd487beabd63e71db5822`
-- Feature commit SHA: resolve via `git log -n 2 --oneline` (recorded in the follow-up commit containing the Draft PR URL).
+- Feature commit SHA: `0577cb735a8c82edd1bfef59005733bde931cf0e`
 
 ### Pull request link
-- Pending creation immediately after push.
+- Draft PR `#6`: https://github.com/test3457890/GHOST-SIGNAL/pull/6 (`feature/repeatable-defensive-cases` -> `main`)
 
 ### Tests performed and actual results
 - Baseline (`main`): `python3 -m unittest discover -s tests -v` -> `Ran 13 tests in 3.246s — OK`; C encoder parity (`cc -std=c11 -Wall -Wextra -Werror -O2 -s ... && python3 -m tools.check_encoder`) -> `Standalone encoder parity verified`; `node --check web/app.js` -> exit `0`.
