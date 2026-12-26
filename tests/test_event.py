@@ -75,3 +75,30 @@ class EventTests(unittest.TestCase):
             with Lab(("127.0.0.1",0),self.event,path) as restarted:
                 self.assertEqual(restarted.teams[digest(a)]["solved"],{"GS-01"})
                 self.assertEqual(restarted.teams[digest(self.invites["team_tokens"]["B"])]["solved"],set())
+
+    def test_event_reset_requires_admin_and_persists(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/"scores.json"
+            self.server.state_path=path
+            a=self.invites["team_tokens"]["A"]
+            with self.request("/api/submit",a,{"id":"GS-01","answer":self.solutions["A"][0]["answer"]}) as r:
+                self.assertTrue(json.load(r)["accepted"])
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                self.request("/api/reset",a,{})
+            self.assertEqual(ctx.exception.code,403)
+            with self.request("/api/reset",self.invites["admin_token"],{"team":"A"}) as r:
+                res=json.load(r)
+                self.assertTrue(res["reset"])
+                self.assertEqual(res["teams"][0]["score"],0)
+            with Lab(("127.0.0.1",0),self.event,path) as restarted:
+                self.assertEqual(restarted.teams[digest(a)]["solved"],set())
+
+    def test_rotate_profiles_and_rubric_metadata(self):
+        event1,inv1,sol1=provision(["Team1","Team2","Team3"],profile="rotate",seed="evt-2026")
+        event2,inv2,sol2=provision(["Team1","Team2","Team3"],profile="rotate",seed="evt-2026")
+        profiles=[event1["teams"][digest(inv1["team_tokens"][n])]["case"]["profile"] for n in ["Team1","Team2","Team3"]]
+        self.assertEqual(profiles,["experimental-encoder","relay-clock-skew","partial-capture-recovery"])
+        self.assertEqual(sol1["Team1"],sol2["Team1"])
+        self.assertIn("objective",sol1["Team1"][0])
+        self.assertIn("uncertainty_note",sol1["Team1"][0])
+        self.assertEqual(len(event1["rubric"]),4)
